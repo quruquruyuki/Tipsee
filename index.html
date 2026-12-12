@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="飲み会">
+<meta name="theme-color" content="#191917">
+<title>飲み会</title>
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+  :root { --fg:#37352f; --sub:#787774; --line:#e9e9e7; --bg:#fff; --soft:#f7f6f3; --red:#e03e3e; --blue:#2383e2;
+    --ok:#0f7b6c; --warn:#d9730d; --bad:#e03e3e; --amber:#dfab01; }
+  body.dark { --fg:#e6e6e4; --sub:#9b9a97; --line:#34342f; --bg:#191917; --soft:#25251f; --ok:#4dab9a; --warn:#ffa344; --bad:#ff7369; --amber:#ffdc49; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif; color:var(--fg); background:var(--bg); font-size:16px; }
+  header { position:sticky; top:0; background:var(--bg); border-bottom:1px solid var(--line);
+    padding:calc(env(safe-area-inset-top) + 10px) 16px 10px; display:flex; align-items:center; gap:8px; z-index:5; }
+  header h1 { font-size:18px; margin:0; flex:1; }
+  button { font:inherit; color:inherit; background:none; border:1px solid var(--line); border-radius:8px; padding:8px 12px; }
+  button.primary { background:var(--fg); color:var(--bg); border-color:var(--fg); }
+  button.big { width:100%; padding:14px; font-size:17px; font-weight:600; margin-top:18px; }
+  button:disabled { opacity:.4; }
+  .icon { border:none; font-size:20px; padding:6px 8px; }
+  main { padding:16px; padding-bottom:calc(env(safe-area-inset-bottom) + 40px); max-width:720px; margin:0 auto; }
+  label { display:block; font-size:13px; color:var(--sub); margin:16px 0 4px; }
+  input, select, textarea { width:100%; font:inherit; color:inherit; border:1px solid var(--line); border-radius:8px; padding:10px; background:var(--bg); }
+  textarea { min-height:64px; line-height:1.6; resize:vertical; }
+  h2 { font-size:16px; margin:26px 0 6px; }
+  .hint { color:var(--sub); font-size:13px; line-height:1.6; }
+  .hidden { display:none !important; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  .item { padding:13px 2px; border-bottom:1px solid var(--line); display:flex; gap:10px; align-items:center; }
+  .item .t { flex:1; min-width:0; }
+  .item b { display:block; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .item small { color:var(--sub); }
+  .tag { font-size:12px; padding:2px 8px; border-radius:4px; background:var(--soft); color:var(--sub); white-space:nowrap; }
+  .switch { display:flex; align-items:center; gap:10px; padding:12px; border:1px solid var(--line); border-radius:10px; margin-top:16px; }
+  .switch input { width:22px; height:22px; flex:none; }
+  .switch span { flex:1; line-height:1.5; }
+  .banner { background:#fbf3db; color:#7a5a12; border-radius:10px; padding:12px; margin-bottom:12px; line-height:1.6; }
+  body.dark .banner { background:#3b3220; color:#ffdc49; }
+  dialog { border:none; border-radius:14px; padding:0; width:min(92vw,520px); max-height:85vh; background:var(--bg); color:var(--fg); }
+  dialog::backdrop { background:rgba(0,0,0,.45); }
+  .dlg { padding:16px 18px 20px; overflow:auto; max-height:85vh; }
+  .toast { position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 90px); transform:translateX(-50%); background:var(--fg); color:var(--bg);
+    padding:10px 16px; border-radius:10px; font-size:14px; opacity:0; transition:.3s; pointer-events:none; max-width:90vw; z-index:30; }
+  .toast.show { opacity:1; }
+  a { color:var(--blue); }
+
+  /* 飲み会中 */
+  .clock { font-variant-numeric:tabular-nums; font-weight:600; }
+  .dot { width:10px; height:10px; border-radius:50%; background:#9b9a97; display:inline-block; }
+  .dot.rec { background:var(--red); animation:pulse 1.4s infinite; }
+  .dot.think { background:var(--blue); animation:pulse .7s infinite; }
+  @keyframes pulse { 50% { opacity:.35; } }
+  .stat { font-size:12px; color:var(--sub); }
+  .lvl { height:3px; background:var(--soft); overflow:hidden; }
+  .lvl div { height:100%; width:0; background:#9b9a97; transition:width .08s; }
+  .meter { border-radius:14px; padding:14px 16px; background:var(--soft); border-left:8px solid var(--ok); }
+  .meter.warn { border-color:var(--warn); } .meter.bad { border-color:var(--bad); }
+  .meter .top { display:flex; align-items:baseline; gap:6px; }
+  .meter .g { font-size:44px; font-weight:700; font-variant-numeric:tabular-nums; line-height:1; }
+  .meter .u { color:var(--sub); font-size:14px; }
+  .meter .pace { margin-left:auto; text-align:right; }
+  .meter .pace b { font-size:22px; font-variant-numeric:tabular-nums; }
+  .meter.ok .pace b { color:var(--ok); } .meter.warn .pace b { color:var(--warn); } .meter.bad .pace b { color:var(--bad); }
+  .meter .msg { font-size:14px; margin-top:8px; font-weight:600; }
+  .meter.ok .msg { color:var(--ok); } .meter.warn .msg { color:var(--warn); } .meter.bad .msg { color:var(--bad); }
+  .meter .sub { font-size:13px; color:var(--sub); margin-top:4px; display:flex; gap:12px; flex-wrap:wrap; }
+  .lim { height:8px; background:var(--line); border-radius:4px; overflow:hidden; margin-top:10px; }
+  .lim div { height:100%; background:var(--ok); border-radius:4px; transition:width .4s; }
+  canvas { width:100%; height:180px; display:block; margin-top:12px; }
+  .cand { border-radius:12px; padding:11px 13px; margin-top:10px; background:var(--soft); border:2px solid var(--amber); animation:pop .35s; }
+  .cand.other { border-color:var(--line); opacity:.75; }
+  @keyframes pop { from { transform:translateY(-6px); opacity:0; } }
+  .cand .n { font-size:17px; font-weight:700; display:flex; gap:8px; align-items:center; }
+  .cand .q { font-size:13px; color:var(--sub); margin-top:3px; }
+  .cand .row button { flex:1; padding:10px 6px; font-weight:600; }
+  .cand .row button.yes { background:var(--fg); color:var(--bg); border-color:var(--fg); }
+  .who { font-size:11px; font-weight:600; padding:2px 7px; border-radius:10px; background:var(--line); color:var(--sub); margin-left:auto; white-space:nowrap; }
+  .who.me { background:var(--amber); color:#37352f; }
+  .grid { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-top:8px; }
+  .grid button { padding:10px 2px 8px; font-size:12px; line-height:1.3; display:flex; flex-direction:column; align-items:center; gap:2px; }
+  .grid button i { font-style:normal; font-size:24px; }
+  .grid button:active { background:var(--soft); }
+  .dk { display:flex; gap:10px; align-items:center; padding:10px 2px; border-bottom:1px solid var(--line); }
+  .dk .e { font-size:22px; width:30px; text-align:center; }
+  .dk .t { flex:1; min-width:0; }
+  .dk .t b { display:block; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .dk small { color:var(--sub); font-size:12px; }
+  .dk .gg { font-variant-numeric:tabular-nums; color:var(--sub); font-size:14px; white-space:nowrap; }
+  .tx { font-size:14px; line-height:1.7; color:var(--sub); max-height:30vh; overflow:auto; background:var(--soft); border-radius:10px; padding:10px 12px; white-space:pre-wrap; }
+  details summary { color:var(--sub); font-size:14px; margin-top:22px; cursor:pointer; }
+  .bar { position:fixed; left:0; right:0; bottom:0; background:var(--bg); border-top:1px solid var(--line); padding:10px 16px calc(env(safe-area-inset-bottom) + 10px);
+    display:flex; gap:8px; z-index:6; }
+  .bar button { flex:1; padding:12px 4px; font-size:15px; white-space:nowrap; }
+  .alert { background:#ffe2dd; color:#5d1715; border-radius:10px; padding:10px 12px; margin-bottom:10px; font-size:14px; }
+
+  /* 振り返り */
+  .stats { display:grid; grid-template-columns:repeat(2, 1fr); gap:8px; }
+  .stats div { background:var(--soft); border-radius:10px; padding:10px 12px; }
+  .stats small { display:block; color:var(--sub); font-size:12px; }
+  .stats b { font-size:20px; font-variant-numeric:tabular-nums; }
+  .sec h3 { font-size:15px; margin:20px 0 4px; }
+  .sec ul { margin:4px 0; padding-left:20px; line-height:1.7; }
+  .box { background:var(--soft); border-radius:10px; padding:12px; line-height:1.7; white-space:pre-wrap; }
+</style>
+</head>
+<body class="dark">
+
+<!-- ログイン -->
+<section id="login" class="hidden">
+  <header><h1>飲み会</h1></header>
+  <main>
+    <p class="hint">ほかの個人アプリと同じアカウントでログインしてください。</p>
+    <form id="loginForm">
+      <label>メールアドレス</label><input id="lEmail" type="email" autocomplete="username" required>
+      <label>パスワード</label><input id="lPass" type="password" autocomplete="current-password" required>
+      <button id="lBtn" class="primary big">ログイン</button>
+      <p id="lMsg" class="hint" style="color:var(--red)"></p>
+    </form>
+  </main>
+</section>
+
+<!-- ホーム -->
+<section id="home" class="hidden">
+  <header><h1>🍻 飲み会</h1><button class="icon" id="openSet" aria-label="設定">⚙︎</button></header>
+  <main>
+    <div id="resume" class="banner hidden">
+      途中の飲み会があります（<span id="resumeInfo"></span>）
+      <div class="row"><button id="resumeBtn" class="primary" style="flex:1">続ける</button><button id="resumeEnd">終了して保存</button></div>
+    </div>
+
+    <label class="switch"><input type="checkbox" id="useMic" checked>
+      <span>会話を聞く<br><small class="hint">注文の話から杯数を拾い、終わったら議事録を作ります。オフにすると手で記録するだけ（AIも使いません）。</small></span></label>
+
+    <button class="primary big" id="startBtn">🍻 飲み会を始める</button>
+    <p class="hint">音声はどこにも保存しません。文字起こしはこの端末の中だけに残ります。周りの人の声も入るので、気になる場では「会話を聞く」をオフにしてください。飲み会中は画面を開いたままにしてください。</p>
+
+    <h2>これまでの飲み会</h2>
+    <div id="hist"></div>
+  </main>
+</section>
+
+<!-- 飲み会中 -->
+<section id="live" class="hidden">
+  <header>
+    <span class="dot" id="dot"></span>
+    <span class="clock" id="clock">0:00</span>
+    <span class="stat" id="stat" style="flex:1">準備中…</span>
+    <span class="stat" id="cost">¥0</span>
+  </header>
+  <div class="lvl"><div id="lvl"></div></div>
+  <main style="padding-bottom:calc(env(safe-area-inset-bottom) + 90px)">
+    <div id="micAlert" class="alert hidden">マイクが止まっています。<button id="micResume" style="margin-left:6px">再開</button></div>
+
+    <div class="meter ok" id="meter">
+      <div class="top">
+        <span class="g" id="mG">0</span><span class="u">g</span>
+        <div class="pace"><small class="u">直近1時間</small><br><b id="mPace">0</b> <span class="u">g/時</span></div>
+      </div>
+      <div class="msg" id="mMsg">はじめましょう</div>
+      <div class="sub"><span id="mCups">お酒 0杯</span><span id="mWater">お水 0杯</span><span id="mLast"></span></div>
+      <div class="lim"><div id="mLim"></div></div>
+      <div class="sub"><span id="mLimTxt"></span></div>
+    </div>
+    <canvas id="chart"></canvas>
+
+    <div id="cands"></div>
+    <button id="candMore" class="hidden" style="width:100%;margin-top:8px;font-size:13px;color:var(--sub)"></button>
+
+    <h2>手で記録 <span class="hint">（タップで1杯）</span></h2>
+    <div class="grid" id="grid"></div>
+
+    <h2>飲んだもの</h2>
+    <div id="dList"></div>
+
+    <details id="txBox"><summary>文字起こし</summary><div class="tx" id="tx"></div></details>
+  </main>
+  <div class="bar">
+    <button id="pauseBtn">聞くのを止める</button>
+    <button id="stopBtn" class="primary">終了</button>
+  </div>
+</section>
+
+<!-- 振り返り -->
+<section id="review" class="hidden">
+  <header><button class="icon" id="backHome">‹</button><h1 id="rTitle">飲み会</h1></header>
+  <main>
+    <p class="hint" id="rMeta"></p>
+    <div class="stats" id="rStats"></div>
+    <canvas id="rChart"></canvas>
+    <div id="rBody"></div>
+    <div class="row" id="rBtns">
+      <button id="rNotion">Notionに保存</button>
+      <button id="rRedo">議事録を作り直す</button>
+      <button id="rCopyTx">文字起こしをコピー</button>
+      <button id="rDel" style="color:var(--red)">削除</button>
+    </div>
+    <h2>飲んだもの</h2>
+    <div id="rDrinks"></div>
+    <details><summary>文字起こし</summary><div class="tx" id="rTx" style="max-height:none"></div></details>
+  </main>
+</section>
+
+<!-- 1杯の編集 -->
+<dialog id="edit"><div class="dlg">
+  <h2 style="margin-top:0">1杯の中身</h2>
+  <label>種類</label><select id="eCat"></select>
+  <label>名前</label><input id="eName">
+  <div class="row" style="margin-top:0">
+    <div style="flex:1"><label>量（ml）</label><input id="eMl" type="number" inputmode="decimal"></div>
+    <div style="flex:1"><label>度数（%）</label><input id="eAbv" type="number" inputmode="decimal" step="0.5"></div>
+  </div>
+  <label>時刻</label><input id="eTime" type="time">
+  <p class="hint" id="eG"></p>
+  <div class="row" style="margin-top:16px">
+    <button id="eSave" class="primary" style="flex:1">保存</button>
+    <button id="eClose">閉じる</button>
+  </div>
+  <div class="row" style="margin-top:18px"><button id="eDel" style="color:var(--red)">この1杯を消す</button></div>
+</div></dialog>
+
+<!-- 設定 -->
+<dialog id="settings"><div class="dlg">
+  <h2 style="margin-top:0">設定</h2>
+  <label>1時間の目安（純アルコール g）</label>
+  <input id="sGoal" type="number" inputmode="numeric">
+  <p class="hint">直近1時間の量がこれを超えると黄色、1.5倍を超えると赤になります。ビール中ジョッキ1杯が約14g、日本酒1合が約22gです。</p>
+  <label>1回の飲み会の上限（純アルコール g）</label>
+  <input id="sLimit" type="number" inputmode="numeric">
+  <label>自分の呼ばれ方 <span class="hint">（「〇〇さんは生？」で自分の注文を見分けやすくなります）</span></label>
+  <input id="sMe" placeholder="例：ゆうき、ユキさん、〇〇くん">
+  <label>よく出る言葉 <span class="hint">（お店のメニュー・人の名前など。文字起こしの精度が上がります）</span></label>
+  <textarea id="sHint" placeholder="例：獺祭、角ハイ、黒霧島"></textarea>
+  <label class="switch"><input type="checkbox" id="sAuto"><span>議事録ができたら自動でNotion（Claude連携）に保存</span></label>
+  <label>画面</label>
+  <select id="sDark"><option value="1">暗い（お店で目立ちにくい）</option><option value="0">明るい</option></select>
+  <p class="hint">使うAIのモデルは、共通設定（アプリ設定）の「nomikai」で変えられます。純アルコール量は「量(ml)×度数(%)÷100×0.8」で計算しています。1杯の量と度数は標準の目安なので、違うときは「飲んだもの」をタップして直してください。</p>
+  <div class="row" style="margin-top:16px">
+    <button id="sSave" class="primary" style="flex:1">保存</button>
+    <button id="sClose">閉じる</button>
+  </div>
+  <div class="row" style="margin-top:22px"><button id="sLogout" style="color:var(--red)">ログアウト</button></div>
+</div></dialog>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+const SB_URL = "https://oqtyorwlrnrcyjxiassg.supabase.co";
+const SB_KEY = "sb_publishable_5KRsDfHG07lsUL7uUr6zpQ_2ehucxbJ";
+const FN = SB_URL + "/functions/v1/nomikai";
+const sb = supabase.createClient(SB_URL, SB_KEY);
+
+let toastT;
+function toast(msg, ms = 2600) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), ms); }
+function show(id) { for (const s of ["login","home","live","review"]) $(s).classList.toggle("hidden", s !== id); window.scrollTo(0, 0); }
+
+// ===== 保存（この端末の中だけ）=====
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem("nk_" + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("nk_" + k, JSON.stringify(v)); return true; } catch { toast("端末の保存領域がいっぱいです。古い飲み会を削除してください", 4000); return false; } },
+  del(k) { try { localStorage.removeItem("nk_" + k); } catch {} },
+};
+let S = Object.assign({ goal:20, limit:40, me:"", hint:"", auto:true, dark:1, mic:true }, LS.get("settings", {}));
+let rate = LS.get("rate", 160);
+function applyLook() { document.body.classList.toggle("dark", !!+S.dark); }
+applyLook();
+
+// ===== 関数の呼び出し =====
+async function token() { const { data } = await sb.auth.getSession(); return data.session?.access_token || ""; }
+async function call(body) {
+  const t = await token(); if (!t) { show("login"); throw new Error("ログインしてください"); }
+  const isForm = body instanceof FormData;
+  const r = await fetch(FN, { method:"POST", headers: Object.assign({ Authorization:"Bearer " + t, apikey:SB_KEY }, isForm ? {} : { "Content-Type":"application/json" }), body: isForm ? body : JSON.stringify(body) });
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 401) { show("login"); }
+  if (!r.ok) throw new Error(d.error || ("エラー " + r.status));
+  return d;
+}
+
+// ===== 飲み物の標準値 =====
+const CAT = {
+  beer:     { e:"🍺", label:"ビール",     name:"生ビール（中）", ml:350, abv:5 },
+  highball: { e:"🥃", label:"ハイボール", name:"ハイボール",     ml:350, abv:7 },
+  sour:     { e:"🍋", label:"サワー",     name:"サワー",         ml:350, abv:5 },
+  sake:     { e:"🍶", label:"日本酒1合",  name:"日本酒（1合）",  ml:180, abv:15 },
+  wine:     { e:"🍷", label:"ワイン",     name:"ワイン（グラス）", ml:120, abv:12 },
+  shochu:   { e:"🧊", label:"焼酎",       name:"焼酎（水割り・ロック）", ml:60, abv:25 },
+  umeshu:   { e:"🍑", label:"梅酒",       name:"梅酒",           ml:90,  abv:12 },
+  cocktail: { e:"🍹", label:"カクテル",   name:"カクテル",       ml:200, abv:5 },
+  whisky:   { e:"🥃", label:"ウイスキー", name:"ウイスキー（シングル）", ml:30, abv:40 },
+  other_alc:{ e:"🍸", label:"その他のお酒", name:"お酒",         ml:300, abv:5 },
+  soft:     { e:"🥤", label:"ソフト",     name:"ソフトドリンク", ml:300, abv:0 },
+  water:    { e:"💧", label:"お水",       name:"お水",           ml:200, abv:0 },
+};
+const GRID = ["beer","highball","sour","sake","wine","shochu","umeshu","cocktail","whisky","other_alc","soft","water"];
+const gOf = (ml, abv) => Math.round((+ml || 0) * (+abv || 0) / 100 * 0.8 * 10) / 10;
+const isAlc = d => d.abv > 0 && d.cat !== "water" && d.cat !== "soft";
+const newId = () => Math.random().toString(36).slice(2, 9);
+
+// ===== 時間・お金の表示 =====
+const fmt = ms => { const m = Math.max(0, Math.floor(ms / 60000)); return Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0"); };
+const hm = ms => { const m = Math.max(0, Math.round(ms / 60000)); return m >= 60 ? `${Math.floor(m/60)}時間${m%60 ? m%60 + "分" : ""}` : `${m}分`; };
+const clock = t => new Date(t).toLocaleTimeString("ja-JP", { hour:"2-digit", minute:"2-digit" });
+const yen = usd => { const v = (usd || 0) * rate; return "¥" + (v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString()); };
+const g1 = v => (Math.round(v * 10) / 10).toString();
+
+// ===== 量とペースの計算 =====
+function calc(drinks, now) {
+  const alc = drinks.filter(isAlc);
+  const total = alc.reduce((s, d) => s + d.g, 0);
+  const hour = alc.filter(d => d.at > now - 3600e3).reduce((s, d) => s + d.g, 0);
+  const water = drinks.filter(d => d.cat === "water" || d.cat === "soft").length;
+  const last = alc.length ? Math.max(...alc.map(d => d.at)) : 0;
+  const lvl = hour >= S.goal * 1.5 ? "bad" : hour > S.goal ? "warn" : "ok";
+  // 一番速かった1時間
+  let peak = 0;
+  for (const d of alc) peak = Math.max(peak, alc.filter(x => x.at >= d.at && x.at < d.at + 3600e3).reduce((s, x) => s + x.g, 0));
+  return { total, hour, cups:alc.length, water, last, lvl, peak };
+}
+
+// ===== グラフ（累計の純アルコール量）=====
+function drawChart(cv, drinks, start, end) {
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  if (!W) return;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+  const css = n => getComputedStyle(document.body).getPropertyValue(n).trim();
+  const sub = css("--sub"), line = css("--line"), fg = css("--fg");
+  const alc = drinks.filter(isAlc).sort((a, b) => a.at - b.at);
+  const total = alc.reduce((s, d) => s + d.g, 0);
+  const span = Math.max(end - start, 3600e3);
+  const ymax = Math.max(total * 1.15, S.limit * 1.1, 20);
+  const L = 30, R = 8, T = 8, B = 20, w = W - L - R, h = H - T - B;
+  const X = t => L + (t - start) / span * w, Y = g => T + h - g / ymax * h;
+  c.font = "11px -apple-system, sans-serif"; c.fillStyle = sub; c.strokeStyle = line; c.lineWidth = 1;
+  // 目盛り
+  const step = ymax > 120 ? 40 : ymax > 60 ? 20 : 10;
+  for (let g = 0; g <= ymax; g += step) { c.beginPath(); c.moveTo(L, Y(g)); c.lineTo(W - R, Y(g)); c.stroke(); c.fillText(g + "g", 0, Y(g) + 4); }
+  for (let m = 0; m * 60e3 <= span; m += 60) c.fillText(m / 60 + "h", Math.min(X(start + m * 60e3) - 6, W - 20), H - 4);
+  // 上限
+  c.setLineDash([5, 4]); c.strokeStyle = css("--bad"); c.beginPath(); c.moveTo(L, Y(S.limit)); c.lineTo(W - R, Y(S.limit)); c.stroke();
+  // 目安のペース
+  c.strokeStyle = css("--ok"); c.beginPath(); c.moveTo(X(start), Y(0));
+  const tEnd = start + span, gEnd = S.goal * span / 3600e3;
+  c.lineTo(X(tEnd), Y(Math.min(gEnd, ymax))); c.stroke(); c.setLineDash([]);
+  // 累計（階段）
+  c.strokeStyle = fg; c.lineWidth = 2.5; c.beginPath(); c.moveTo(X(start), Y(0));
+  let acc = 0;
+  for (const d of alc) { c.lineTo(X(d.at), Y(acc)); acc += d.g; c.lineTo(X(d.at), Y(acc)); }
+  c.lineTo(X(Math.max(end, alc.at(-1)?.at || start)), Y(acc)); c.stroke();
+  // 1杯ごとの点
+  acc = 0;
+  for (const d of alc) {
+    acc += d.g;
+    const hr = alc.filter(x => x.at <= d.at && x.at > d.at - 3600e3).reduce((s, x) => s + x.g, 0);
+    c.fillStyle = hr >= S.goal * 1.5 ? css("--bad") : hr > S.goal ? css("--warn") : css("--ok");
+    c.beginPath(); c.arc(X(d.at), Y(acc), 4, 0, Math.PI * 2); c.fill();
+  }
+  // お水
+  c.fillStyle = css("--blue");
+  for (const d of drinks.filter(d => d.cat === "water" || d.cat === "soft")) { c.beginPath(); c.arc(X(d.at), Y(0) - 3, 3, 0, Math.PI * 2); c.fill(); }
+}
+
+// ===== 履歴 =====
+const sessions = () => LS.get("sessions", []);
+function saveSession(s) {
+  let list = sessions().filter(x => x.id !== s.id); list.unshift(s);
+  list = list.slice(0, 80);
+  while (!LS.set("sessions", list) && list.length > 1) list.pop();
+}
+function renderHist() {
+  const list = sessions();
+  $("hist").innerHTML = list.length ? list.map(s => { const k = calc(s.drinks, s.end); return `<div class="item" data-id="${s.id}"><div class="t">
+      <b>${esc(s.minutes?.title || "飲み会")}</b>
+      <small>${new Date(s.at).toLocaleString("ja-JP", { month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit" })}・${hm(s.end - s.startAt)}・お酒${k.cups}杯</small></div>
+      <span class="tag">${g1(k.total)}g</span></div>`; }).join("")
+    : `<p class="hint">まだありません。</p>`;
+  const live = LS.get("live", null);
+  $("resume").classList.toggle("hidden", !live);
+  if (live) $("resumeInfo").textContent = `${clock(live.startAt)}から・お酒${live.drinks.filter(isAlc).length}杯`;
+}
+$("hist").onclick = e => { const it = e.target.closest(".item"); if (it) openReview(it.dataset.id); };
+
+// ===== 飲み会中 =====
+let L = null;
+let stream, actx, an, lvlRAF, wakeLock, recorder, segStart, segMax, segVoice, quietSince, segIdx = 0;
+const mime = ["audio/mp4","audio/webm;codecs=opus","audio/webm"].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || "";
+const MIN_SEG = 5000, MAX_SEG = 14000, QUIET_DB = -40, QUIET_MS = 350, VOICE_DB = -46;
+// 注文らしい言葉が出たら早めに調べる
+const ORDER_RE = /生|ビール|ハイボール|ハイ|サワー|チューハイ|酎ハイ|日本酒|熱燗|冷や|一合|二合|徳利|ワイン|グラス|ボトル|焼酎|水割り|ロック|お湯割り|梅酒|カクテル|ウイスキー|ウーロン|烏龍|お水|おみず|チェイサー|ノンアル|おかわり|お代わり|同じの|すみません|すいません|お願いします|ください|下さい|頼|注文|乾杯|かんぱい/;
+
+function setStat(t, mode) { $("stat").textContent = t; $("dot").className = "dot" + (mode ? " " + mode : ""); }
+function addCost(usd) { if (typeof usd === "number" && usd > 0) { L.usd += usd; $("cost").textContent = yen(L.usd); persist(); } }
+
+// 途中経過をこの端末に残す（ページが閉じても続きから再開できるように）
+let persistT;
+function persist() {
+  clearTimeout(persistT);
+  persistT = setTimeout(() => {
+    if (!L) return;
+    const { id, at, startAt, mic, segs, drinks, cands, usd, orderUpTo } = L;
+    LS.set("live", { id, at, startAt, mic, segs, drinks, cands, usd, orderUpTo });
+  }, 300);
+}
+
+async function begin(state) {
+  L = Object.assign({
+    id:"n" + Date.now(), at:new Date().toISOString(), startAt:Date.now(), mic:S.mic,
+    segs:[], drinks:[], cands:[], usd:0, orderUpTo:0,
+  }, state || {}, { queue:Promise.resolve(), pending:0, orderBusy:false, lastOrder:0, micPaused:false, stopping:false });
+  show("live");
+  $("cost").textContent = yen(L.usd); $("micAlert").classList.add("hidden");
+  $("pauseBtn").classList.toggle("hidden", !L.mic); $("pauseBtn").textContent = "聞くのを止める";
+  $("txBox").classList.toggle("hidden", !L.mic);
+  renderGrid(); renderAll(); renderTx();
+  persist();
+  if (L.mic) {
+    try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); await actx.resume?.(); } catch {}
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:false, autoGainControl:true } });
+      startLevel(); startSeg(); watchTrack();
+      setStat("聞き取り中", "rec");
+    } catch { L.micPaused = true; setStat("マイクが使えません（手で記録できます）", ""); toast("マイクを使う許可が必要です", 3500); $("pauseBtn").textContent = "聞くのを再開"; }
+    call({ action:"ping" }).then(d => { if (d.rate) { rate = d.rate; LS.set("rate", rate); } }).catch(() => {});
+  } else setStat("手で記録中", "");
+  clearInterval(L.tick);
+  L.tick = setInterval(() => { if (!L) return; $("clock").textContent = fmt(Date.now() - L.startAt); maybeOrders(); renderMeter(); }, 1000);
+  $("clock").textContent = fmt(Date.now() - L.startAt);
+  try { wakeLock = await navigator.wakeLock?.request("screen"); } catch {}
+}
+$("startBtn").onclick = () => {
+  if (LS.get("live", null) && !confirm("途中の飲み会があります。それを捨てて新しく始めますか？")) return;
+  S.mic = $("useMic").checked; LS.set("settings", S);
+  LS.del("live"); begin();
+};
+$("resumeBtn").onclick = () => { const st = LS.get("live", null); if (st) begin(st); };
+$("resumeEnd").onclick = async () => {
+  const st = LS.get("live", null); if (!st) return;
+  if (!confirm("途中の飲み会を終了して保存しますか？")) return;
+  L = Object.assign(st, { queue:Promise.resolve(), stopping:true }); await finish(Math.max(st.startAt, ...st.drinks.map(d => d.at), ...st.segs.map(s => s.at || 0)));
+};
+
+// ----- 手で記録 -----
+function renderGrid() {
+  $("grid").innerHTML = GRID.map(k => `<button data-k="${k}"><i>${CAT[k].e}</i>${CAT[k].label}</button>`).join("");
+}
+$("grid").onclick = e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const k = b.dataset.k, c = CAT[k];
+  addDrink({ cat:k, name:c.name, ml:c.ml, abv:c.abv, src:"manual" });
+  toast(`${c.e} ${c.name} を記録しました`);
+  navigator.vibrate?.(20);
+};
+function addDrink(o) {
+  const c = CAT[o.cat] || CAT.other_alc;
+  const ml = o.ml ?? c.ml, abv = o.abv ?? c.abv;
+  L.drinks.push({ id:newId(), at:o.at || Date.now(), cat:o.cat, name:o.name || c.name, ml, abv, g:gOf(ml, abv), src:o.src || "manual", quote:o.quote || "" });
+  L.drinks.sort((a, b) => a.at - b.at);
+  renderAll(); persist();
+}
+
+// ----- AIが拾った注文 -----
+function renderCands() {
+  const open = L.cands.filter(c => c.state === "open");
+  const order = { me:0, unsure:1, other:2 };
+  const list = open.sort((a, b) => order[a.who] - order[b.who] || b.at - a.at);
+  const shown = L.showAllCands ? list : list.slice(0, 3);
+  $("cands").innerHTML = shown.map(c => {
+    const cat = CAT[c.cat] || CAT.other_alc;
+    const whoTxt = { me:"自分らしい", unsure:"誰の？", other:"ほかの人らしい" }[c.who];
+    const alc = cat.abv > 0 || (c.abv ?? 0) > 0;
+    const btns = [
+      `<button class="yes" data-a="1" data-id="${c.id}">${alc ? (c.shared ? "自分も1杯" : "自分の1杯") : "自分の分"}</button>`,
+      c.qty > 1 && !c.shared ? `<button data-a="${c.qty}" data-id="${c.id}">${c.qty}杯とも</button>` : "",
+      `<button data-a="0" data-id="${c.id}">違う</button>`,
+    ].join("");
+    return `<div class="cand ${c.who === "other" ? "other" : ""}">
+      <div class="n">${cat.e} ${esc(c.name)}${c.qty > 1 ? ` ×${c.qty}` : ""}<span class="who ${c.who}">${whoTxt}</span></div>
+      <div class="q">「${esc(c.quote)}」・${clock(c.at)}</div>
+      <div class="row">${btns}</div></div>`;
+  }).join("");
+  const rest = list.length - shown.length;
+  $("candMore").classList.toggle("hidden", !(rest > 0 || (L.showAllCands && list.length > 3)));
+  $("candMore").textContent = rest > 0 ? `ほかに確認待ちが${rest}件` : "たたむ";
+}
+$("candMore").onclick = () => { L.showAllCands = !L.showAllCands; renderCands(); };
+$("cands").onclick = e => {
+  const b = e.target.closest("button[data-id]"); if (!b) return;
+  const c = L.cands.find(x => x.id === b.dataset.id); if (!c) return;
+  const n = +b.dataset.a;
+  if (n > 0) {
+    for (let i = 0; i < n; i++) addDrink({ cat:c.cat, name:c.name, ml:c.ml ?? undefined, abv:c.abv ?? undefined, src:"ai", quote:c.quote, at:Date.now() });
+    c.state = "added"; navigator.vibrate?.(20);
+    toast(`${(CAT[c.cat] || CAT.other_alc).e} ${c.name}${n > 1 ? ` ×${n}` : ""} を記録しました`);
+  } else c.state = "no";
+  renderCands(); persist();
+};
+
+function maybeOrders(force = false) {
+  if (!L || !L.mic || L.orderBusy || L.stopping) return;
+  const fresh = L.segs.slice(L.orderUpTo);
+  if (!fresh.length) return;
+  const txt = fresh.map(s => s.text).join("");
+  const since = Date.now() - L.lastOrder;
+  const hot = ORDER_RE.test(txt);
+  if (force || (hot && since > 8000) || (txt.length > 120 && since > 60000)) findOrders();
+  else if (!hot && txt.length > 400) L.orderUpTo = L.segs.length; // 注文と関係なさそうな会話は送らずに読み飛ばす
+}
+async function findOrders() {
+  const cur = L; cur.orderBusy = true; cur.lastOrder = Date.now();
+  const upTo = cur.segs.length;
+  const recent = cur.segs.slice(cur.orderUpTo, upTo).map(s => s.text).join("\n");
+  const context = cur.segs.slice(Math.max(0, cur.orderUpTo - 3), cur.orderUpTo).map(s => s.text).join("\n");
+  const since = Date.now() - 40 * 60e3;
+  try {
+    const d = await call({
+      action:"orders", recent, context, me:S.me, elapsed_min:(Date.now() - cur.startAt) / 60000,
+      prior: cur.cands.filter(c => c.at > since).map(c => `${c.name}×${c.qty}「${c.quote}」`),
+      manual: cur.drinks.filter(x => x.src === "manual" && x.at > since).map(x => `${clock(x.at)} ${x.name}`),
+    });
+    addCost(d.usd);
+    cur.orderUpTo = upTo;
+    for (const o of d.orders || []) cur.cands.push({ id:newId(), at:Date.now(), state:"open", ...o });
+    if ((d.orders || []).some(o => o.who !== "other")) navigator.vibrate?.([30, 60, 30]);
+    if (cur === L) renderCands();
+    persist();
+  } catch (e) { toast("注文を拾えませんでした：" + e.message, 3500); }
+  finally { cur.orderBusy = false; if (cur === L && L.mic && !L.micPaused && !L.stopping) setStat("聞き取り中", "rec"); }
+}
+
+// ----- 表示 -----
+function renderMeter() {
+  if (!L) return;
+  const now = Date.now(), k = calc(L.drinks, now);
+  $("meter").className = "meter " + k.lvl;
+  $("mG").textContent = g1(k.total);
+  $("mPace").textContent = g1(k.hour);
+  const lastAlc = L.drinks.filter(isAlc).at(-1);
+  const recentWater = lastAlc ? L.drinks.some(d => (d.cat === "water" || d.cat === "soft") && d.at >= lastAlc.at - 20 * 60e3) : true;
+  $("mMsg").textContent =
+    !k.cups ? "はじめましょう" :
+    k.total >= S.limit ? "今日の上限に届きました" :
+    k.lvl === "bad" ? (recentWater ? "ペースがかなり速めです" : "ペースがかなり速め。お水をはさみましょう") :
+    k.lvl === "warn" ? (recentWater ? "少し速めのペースです" : "少し速め。次はお水かソフトドリンクを") :
+    "いいペースです";
+  $("mCups").textContent = `お酒 ${k.cups}杯`;
+  $("mWater").textContent = `お水など ${k.water}杯`;
+  $("mLast").textContent = k.last ? `最後の1杯から ${hm(now - k.last)}` : "";
+  const pct = Math.min(100, k.total / S.limit * 100);
+  $("mLim").style.width = pct + "%";
+  $("mLim").style.background = k.total >= S.limit ? "var(--bad)" : pct >= 75 ? "var(--warn)" : "var(--ok)";
+  $("mLimTxt").textContent = `上限 ${S.limit}g まで あと ${g1(Math.max(0, S.limit - k.total))}g・目安 ${S.goal}g/時`;
+  // グラフは1分に1回か、記録が変わったときだけ描き直す
+  const key = L.drinks.length + ":" + Math.floor(now / 60000);
+  if (key !== L.chartKey) { L.chartKey = key; drawChart($("chart"), L.drinks, L.startAt, now); }
+}
+function renderDrinks(el, drinks, editable) {
+  el.innerHTML = drinks.length ? [...drinks].reverse().map(d => `<div class="dk" ${editable ? `data-id="${d.id}"` : ""}>
+      <span class="e">${(CAT[d.cat] || CAT.other_alc).e}</span>
+      <div class="t"><b>${esc(d.name)}</b><small>${clock(d.at)}・${d.ml}ml・${d.abv}%${d.src === "ai" ? "・会話から" : ""}</small></div>
+      <span class="gg">${isAlc(d) ? g1(d.g) + "g" : ""}</span></div>`).join("")
+    : `<p class="hint">まだありません。</p>`;
+}
+function renderAll() { L.chartKey = ""; renderMeter(); renderCands(); renderDrinks($("dList"), L.drinks, true); }
+function renderTx() { const el = $("tx"); el.textContent = L.segs.map(s => s.text).join("\n"); el.scrollTop = el.scrollHeight; }
+window.addEventListener("resize", () => { if (L) { L.chartKey = ""; renderMeter(); } });
+
+// ----- 1杯の編集 -----
+let editing = null, editList = null, editAfter = null;
+$("eCat").innerHTML = GRID.map(k => `<option value="${k}">${CAT[k].e} ${CAT[k].label}</option>`).join("");
+function openEdit(list, id, after) {
+  const d = list.find(x => x.id === id); if (!d) return;
+  editing = d; editList = list; editAfter = after;
+  $("eCat").value = d.cat; $("eName").value = d.name; $("eMl").value = d.ml; $("eAbv").value = d.abv;
+  const t = new Date(d.at); $("eTime").value = String(t.getHours()).padStart(2, "0") + ":" + String(t.getMinutes()).padStart(2, "0");
+  showG(); $("edit").showModal();
+}
+function showG() { $("eG").textContent = `純アルコール 約${g1(gOf($("eMl").value, $("eAbv").value))}g`; }
+$("eMl").oninput = $("eAbv").oninput = showG;
+$("eCat").onchange = () => { const c = CAT[$("eCat").value]; $("eName").value = c.name; $("eMl").value = c.ml; $("eAbv").value = c.abv; showG(); };
+$("eClose").onclick = () => $("edit").close();
+$("eSave").onclick = () => {
+  const d = editing;
+  d.cat = $("eCat").value; d.name = $("eName").value.trim() || CAT[d.cat].name;
+  d.ml = Math.max(0, +$("eMl").value || 0); d.abv = Math.max(0, Math.min(70, +$("eAbv").value || 0)); d.g = gOf(d.ml, d.abv);
+  const [h, m] = $("eTime").value.split(":").map(Number);
+  if (!isNaN(h)) { const t = new Date(d.at); t.setHours(h, m, 0, 0); if (t.getTime() > d.at + 12 * 3600e3) t.setDate(t.getDate() - 1); d.at = t.getTime(); }
+  editList.sort((a, b) => a.at - b.at);
+  $("edit").close(); editAfter();
+};
+$("eDel").onclick = () => { if (!confirm("この1杯を消しますか？")) return; editList.splice(editList.indexOf(editing), 1); $("edit").close(); editAfter(); };
+$("dList").onclick = e => { const it = e.target.closest(".dk[data-id]"); if (it) openEdit(L.drinks, it.dataset.id, () => { renderAll(); persist(); }); };
+
+// ----- 録音（話の切れ目で区切って文字にする）-----
+function startLevel() {
+  try { const src = actx.createMediaStreamSource(stream); an = actx.createAnalyser(); an.fftSize = 1024; src.connect(an); L.src = src; } catch { an = null; }
+  const data = new Float32Array(1024);
+  cancelAnimationFrame(lvlRAF);
+  const loop = () => {
+    let db = -60;
+    if (an) { an.getFloatTimeDomainData(data); let s = 0; for (let i = 0; i < data.length; i++) s += data[i]*data[i]; db = 20*Math.log10(Math.sqrt(s/data.length) + 1e-9); }
+    $("lvl").style.width = Math.max(0, Math.min(100, (db + 60) / 60 * 100)) + "%";
+    if (recorder?.state === "recording") {
+      const now = Date.now(), len = now - segStart;
+      segMax = Math.max(segMax, db);
+      if (db > VOICE_DB) segVoice++;
+      if (db < QUIET_DB) quietSince = quietSince || now; else quietSince = 0;
+      // 居酒屋はずっと騒がしいので、切れ目がなくても14秒で区切る
+      if ((an && len > MIN_SEG && quietSince && now - quietSince > QUIET_MS) || len > (an ? MAX_SEG : 10000)) cutSeg();
+    }
+    lvlRAF = requestAnimationFrame(loop);
+  };
+  loop();
+}
+function startSeg() {
+  const parts = []; segStart = Date.now(); segMax = -90; segVoice = 0; quietSince = 0;
+  const rec = new MediaRecorder(stream, mime ? { mimeType:mime, audioBitsPerSecond:48000 } : {});
+  const idx = segIdx++, t0 = segStart;
+  rec.ondataavailable = e => { if (e.data.size) parts.push(e.data); };
+  rec.onstop = () => {
+    const blob = new Blob(parts, { type: rec.mimeType || mime || "audio/mp4" });
+    if (blob.size && (rec._voice > 3 || !an)) enqueue(idx, blob, (Date.now() - t0) / 1000, t0);
+  };
+  rec.start();
+  recorder = rec;
+}
+function cutSeg() {
+  if (!recorder || recorder.state !== "recording") return;
+  recorder._voice = segMax < VOICE_DB && an ? 0 : segVoice;
+  recorder.stop();
+  if (L && !L.micPaused && !L.stopping) startSeg();
+}
+function enqueue(idx, blob, sec, t0) {
+  const cur = L; if (!cur) return;
+  cur.pending++;
+  cur.queue = cur.queue.then(async () => {
+    const fd = new FormData();
+    fd.append("file", blob, `seg${idx}.${blob.type.includes("webm") ? "webm" : "m4a"}`);
+    fd.append("seconds", String(sec));
+    fd.append("prev", cur.segs.slice(-2).map(s => s.text).join(""));
+    if (S.hint) fd.append("hint", S.hint);
+    for (let i = 0; i < 2; i++) {
+      try {
+        const d = await call(fd);
+        addCost(d.usd);
+        if (d.text) { cur.segs.push({ at:t0, text:d.text }); if (cur === L) renderTx(); persist(); }
+        break;
+      } catch (e) { if (i) toast("文字起こしに失敗：" + e.message, 3500); else await new Promise(r => setTimeout(r, 1200)); }
+    }
+  }).finally(() => { cur.pending--; if (cur === L) maybeOrders(); });
+}
+function watchTrack() {
+  const tr = stream?.getAudioTracks()[0]; if (!tr) return;
+  tr.onended = () => { if (L && !L.stopping && !L.micPaused) $("micAlert").classList.remove("hidden"); };
+}
+async function resumeMic() {
+  try {
+    try { if (recorder?.state === "recording") recorder.stop(); } catch {}
+    stream?.getTracks().forEach(t => t.stop());
+    try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); await actx.resume?.(); } catch {}
+    stream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:false, autoGainControl:true } });
+    if (an) { try { L.src?.disconnect(); const src = actx.createMediaStreamSource(stream); src.connect(an); L.src = src; } catch {} }
+    else startLevel();
+    watchTrack(); startSeg();
+    $("micAlert").classList.add("hidden"); setStat("聞き取り中", "rec");
+    try { wakeLock = await navigator.wakeLock?.request("screen"); } catch {}
+    return true;
+  } catch { $("micAlert").classList.remove("hidden"); return false; }
+}
+$("micResume").onclick = resumeMic;
+$("pauseBtn").onclick = async () => {
+  if (!L.micPaused) {
+    L.micPaused = true; cutSeg(); stream?.getTracks().forEach(t => t.stop());
+    $("pauseBtn").textContent = "聞くのを再開"; setStat("聞くのを止めています", ""); $("micAlert").classList.add("hidden");
+  } else {
+    if (await resumeMic()) { L.micPaused = false; $("pauseBtn").textContent = "聞くのを止める"; }
+  }
+};
+document.addEventListener("visibilitychange", async () => {
+  if (!L || L.stopping || document.visibilityState !== "visible") return;
+  try { wakeLock = await navigator.wakeLock?.request("screen"); } catch {}
+  renderMeter();
+  if (!L.mic || L.micPaused) return;
+  await new Promise(r => setTimeout(r, 1500));
+  const tr = stream?.getAudioTracks()[0];
+  if (!tr || tr.readyState === "ended" || tr.muted || recorder?.state !== "recording") resumeMic();
+});
+
+// ===== 終了 → 議事録 =====
+$("stopBtn").onclick = async () => {
+  if (!confirm(L.mic && L.segs.length ? "飲み会を終了して、議事録を作りますか？" : "飲み会を終了しますか？")) return;
+  await finish(Date.now());
+};
+async function finish(end) {
+  const cur = L; cur.stopping = true;
+  clearInterval(cur.tick); cancelAnimationFrame(lvlRAF);
+  if (recorder?.state === "recording") { recorder._voice = segMax < VOICE_DB && an ? 0 : segVoice; recorder.stop(); }
+  if (cur.mic) setStat("残りを文字にしています…", "think");
+  await new Promise(r => setTimeout(r, 300));
+  await cur.queue;
+  stream?.getTracks().forEach(t => t.stop()); stream = null;
+  try { cur.src?.disconnect(); } catch {}
+  an = null;
+  try { await wakeLock?.release(); } catch {}
+  const s = {
+    id:cur.id, at:cur.at, startAt:cur.startAt, end, mic:cur.mic, usd:cur.usd,
+    drinks:cur.drinks, transcript:cur.segs.map(x => x.text).join("\n"), minutes:null, notionUrl:"",
+  };
+  L = null;
+  saveSession(s); LS.del("live"); renderHist();
+  openReview(s.id);
+  if (s.transcript.trim()) makeMinutes(s.id, true);
+}
+
+function drinkLines(s) {
+  const k = calc(s.drinks, s.end);
+  return [
+    `合計 純アルコール ${g1(k.total)}g（お酒${k.cups}杯・お水など${k.water}杯）・${hm(s.end - s.startAt)}・一番速かった1時間 ${g1(k.peak)}g`,
+    ...s.drinks.map(d => `${clock(d.at)} ${d.name} ${d.ml}ml・${d.abv}%${isAlc(d) ? `（${g1(d.g)}g）` : ""}`),
+  ];
+}
+async function makeMinutes(id, auto) {
+  const s = sessions().find(x => x.id === id); if (!s) return;
+  if (curReview === id) $("rBody").innerHTML = `<p class="hint">議事録を作っています…（20〜40秒ほど）</p>`;
+  try {
+    const d = await call({ action:"minutes", transcript:s.transcript, me:S.me,
+      when:new Date(s.startAt).toLocaleString("ja-JP", { year:"numeric", month:"long", day:"numeric", weekday:"short", hour:"2-digit", minute:"2-digit" }),
+      drinks:s.drinks.filter(isAlc).map(x => x.name).join("、") });
+    s.minutes = d.result; s.usd += d.usd || 0; saveSession(s); renderHist();
+    if (curReview === id && !$("review").classList.contains("hidden")) openReview(id);
+    if (auto && S.auto && !s.notionUrl) toNotion(id);
+  } catch (e) { if (curReview === id) $("rBody").innerHTML = `<p class="alert">議事録を作れませんでした：${esc(e.message)}</p>`; }
+}
+function localIso(t) {
+  const d = new Date(t), off = -d.getTimezoneOffset(), p = n => String(Math.floor(Math.abs(n))).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:00${off >= 0 ? "+" : "-"}${p(off/60)}:${p(off%60)}`;
+}
+async function toNotion(id) {
+  const s = sessions().find(x => x.id === id); if (!s) return;
+  const minutes = s.minutes || { title:"飲み会", genre:"飲み会", summary:"" };
+  if (curReview === id) { $("rNotion").disabled = true; $("rNotion").textContent = "Notionに保存中…"; }
+  try {
+    const d = await call({ action:"notion", minutes, date:localIso(s.startAt), drinkLines:drinkLines(s) });
+    s.notionUrl = d.url; saveSession(s); toast("Notionに保存しました");
+  } catch (e) { toast("Notionに保存できませんでした：" + e.message, 5000); }
+  if (curReview === id && !$("review").classList.contains("hidden")) openReview(id);
+}
+
+let curReview = null;
+function openReview(id) {
+  const s = sessions().find(x => x.id === id); if (!s) return;
+  curReview = id; show("review");
+  const m = s.minutes, k = calc(s.drinks, s.end);
+  $("rTitle").textContent = m?.title || "飲み会";
+  $("rMeta").textContent = `${new Date(s.startAt).toLocaleString("ja-JP", { month:"numeric", day:"numeric", weekday:"short", hour:"2-digit", minute:"2-digit" })}〜${clock(s.end)}・AI ${yen(s.usd)}`;
+  const lvlColor = k.peak >= S.goal * 1.5 ? "var(--bad)" : k.peak > S.goal ? "var(--warn)" : "var(--ok)";
+  $("rStats").innerHTML = `
+    <div><small>純アルコール</small><b>${g1(k.total)}g</b> <small style="display:inline">/ 上限${S.limit}g</small></div>
+    <div><small>時間</small><b>${hm(s.end - s.startAt)}</b></div>
+    <div><small>お酒 / お水など</small><b>${k.cups}杯 / ${k.water}杯</b></div>
+    <div><small>一番速かった1時間</small><b style="color:${lvlColor}">${g1(k.peak)}g</b></div>`;
+  requestAnimationFrame(() => drawChart($("rChart"), s.drinks, s.startAt, s.end));
+  const ul = (h, a) => a?.length ? `<h3>${h}</h3><ul>${a.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
+  if (m) {
+    $("rBody").innerHTML = `<div class="sec">
+      <h3>${esc(m.genre || "")}</h3><div class="box">${esc(m.summary)}</div>
+      ${ul("次の約束", m.promises)}${ul("あとでやること", m.todo)}${ul("決まったこと", m.decided)}
+      ${ul("主な話題", m.topics)}${ul("人のこと", m.people)}${ul("メモ", m.memo)}
+      ${s.notionUrl ? `<p class="hint">Notionに保存済み：<a href="${esc(s.notionUrl)}" target="_blank" rel="noopener">開く</a></p>` : ""}
+    </div>`;
+  } else if (!s.transcript.trim()) {
+    $("rBody").innerHTML = s.mic ? `<p class="hint">会話が文字になっていなかったので、議事録はありません。</p>` : "";
+  }
+  $("rNotion").disabled = false;
+  $("rNotion").textContent = s.notionUrl ? "Notionに保存し直す" : "Notionに保存";
+  $("rRedo").classList.toggle("hidden", !s.transcript.trim());
+  $("rCopyTx").classList.toggle("hidden", !s.transcript.trim());
+  renderDrinks($("rDrinks"), s.drinks, true);
+  $("rTx").textContent = s.transcript || "（なし）";
+}
+$("rDrinks").onclick = e => {
+  const it = e.target.closest(".dk[data-id]"); if (!it) return;
+  const s = sessions().find(x => x.id === curReview); if (!s) return;
+  openEdit(s.drinks, it.dataset.id, () => { saveSession(s); renderHist(); openReview(s.id); });
+};
+async function copy(t) { try { await navigator.clipboard.writeText(t); toast("コピーしました"); } catch { toast("コピーできませんでした"); } }
+$("rCopyTx").onclick = () => { const s = sessions().find(x => x.id === curReview); if (s) copy(s.transcript); };
+$("rRedo").onclick = () => makeMinutes(curReview, false);
+$("rNotion").onclick = () => {
+  const s = sessions().find(x => x.id === curReview);
+  if (s?.notionUrl && !confirm("もう保存しています。新しいページとしてもう一度保存しますか？")) return;
+  toNotion(curReview);
+};
+$("rDel").onclick = () => { if (!confirm("この飲み会の記録を削除しますか？（Notionに保存したページは残ります）")) return; LS.set("sessions", sessions().filter(x => x.id !== curReview)); renderHist(); show("home"); };
+$("backHome").onclick = () => { renderHist(); show("home"); };
+
+// ===== 設定 =====
+$("openSet").onclick = () => {
+  $("sGoal").value = S.goal; $("sLimit").value = S.limit; $("sMe").value = S.me; $("sHint").value = S.hint;
+  $("sAuto").checked = !!S.auto; $("sDark").value = String(S.dark); $("settings").showModal();
+};
+$("sClose").onclick = () => $("settings").close();
+$("sSave").onclick = () => {
+  S = Object.assign(S, { goal:Math.max(5, +$("sGoal").value || 20), limit:Math.max(5, +$("sLimit").value || 40),
+    me:$("sMe").value.trim(), hint:$("sHint").value.trim(), auto:$("sAuto").checked, dark:+$("sDark").value });
+  LS.set("settings", S); applyLook(); $("settings").close(); toast("保存しました");
+};
+$("sLogout").onclick = async () => { await sb.auth.signOut(); $("settings").close(); show("login"); };
+
+// ===== ログイン =====
+$("loginForm").onsubmit = async e => {
+  e.preventDefault(); $("lBtn").disabled = true; $("lMsg").textContent = "";
+  const { error } = await sb.auth.signInWithPassword({ email:$("lEmail").value.trim(), password:$("lPass").value });
+  $("lBtn").disabled = false;
+  if (error) { $("lMsg").textContent = "ログインできませんでした：" + error.message; return; }
+  $("lPass").value = ""; renderHist(); show("home");
+};
+
+(async () => { $("useMic").checked = S.mic !== false; renderHist(); show((await token()) ? "home" : "login"); })();
+</script>
+</body>
+</html>
