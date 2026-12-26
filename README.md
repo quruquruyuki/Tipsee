@@ -28,3 +28,6 @@ supabase/functions/nomikai/index.ts     AIを呼び出す関数（Supabaseに設
 - transcribe_model：gpt-transcribe
 - order_model：claude-haiku-5-5（会話から注文を拾う）
 - minutes_model：claude-sonnet-5-5（議事録）
+
+## 動き
+全アプリ共通の動き（https://quruquruyuki.github.io/motion/）を読み込んでいます。ボタンの押し心地、読み込み中の文字、一覧の出方などが自動でつきます。止めたいときは `<html data-motion="off">`。
